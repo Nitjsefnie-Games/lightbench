@@ -1,0 +1,434 @@
+<!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Light engine benchmark — vanilla vs ScalableLux (MC 26.2)</title>
+  <style>
+    :root {
+      --ivory:    #1B1A17;
+      --slate:    #F5F3EC;
+      --clay:     #D97757;
+      --oat:      #3A352B;
+      --olive:    #8FA56E;
+      --rust:     #E08B7F;
+      --warn:     #E0B47F;
+      --gray-150: #2E2C27;
+      --gray-300: #3A3833;
+      --gray-500: #8F8D82;
+      --gray-700: #CFCCC2;
+      --white:    #252420;
+
+      --serif: ui-serif, Georgia, 'Times New Roman', serif;
+      --sans:  system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono:  ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+
+      --radius: 12px;
+      --border: 1.5px solid var(--gray-300);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: var(--sans); background: var(--ivory); color: var(--gray-700);
+      line-height: 1.58; padding: 56px 32px 120px; -webkit-font-smoothing: antialiased; }
+    .page { margin: 0 auto; max-width: 1080px; }
+    a { color: var(--clay); }
+
+    header.page-head { margin-bottom: 26px; max-width: 1000px; }
+    .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--gray-500); margin-bottom: 12px; }
+    h1 { font-family: var(--serif); font-weight: 500; font-size: 38px; line-height: 1.14;
+      color: var(--slate); margin-bottom: 14px; letter-spacing: -0.01em; }
+    .dek { font-size: 15.5px; color: var(--gray-700); max-width: 70ch; }
+    .dek code, .sec-intro code, p code { font-family: var(--mono); font-size: 0.86em; background: var(--gray-150);
+      border: 1px solid var(--gray-300); border-radius: 5px; padding: 1px 5px; color: #C9B98A; }
+
+    .headline { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch;
+      gap: 10px; margin: 26px 0 18px; }
+    .htile { background: var(--white); border: var(--border); border-radius: var(--radius);
+      padding: 16px 14px; text-align: center; }
+    .htile .n { font-family: var(--mono); font-size: 34px; font-weight: 600; letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums; line-height: 1; color: var(--slate); }
+    .htile.algo .n { color: var(--clay); }
+    .htile.par  .n { color: var(--olive); }
+    .htile.tot { background: #23291E; border-color: #3D4A2E; }
+    .htile.tot .n { color: var(--olive); }
+    .htile .l { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--gray-500); margin-top: 9px; }
+    .htile .c { font-size: 12px; color: var(--gray-700); margin-top: 5px; line-height: 1.4; }
+    .hop { align-self: center; font-family: var(--mono); font-size: 22px; color: var(--gray-500); }
+    @media (max-width: 720px) { .headline { grid-template-columns: 1fr 1fr; } .hop { display: none; }
+      .htile.tot { grid-column: 1 / -1; } }
+
+    .method { background: var(--white); border: var(--border); border-radius: var(--radius);
+      padding: 18px 22px; margin-bottom: 18px; }
+    .method .label { font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--gray-500); margin-bottom: 10px; }
+    .method .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; font-size: 13.5px; }
+    @media (max-width: 860px) { .method .grid { grid-template-columns: repeat(2, 1fr); } }
+    .method .cell .k { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--gray-500); margin-bottom: 3px; }
+    .method .cell .v { color: var(--slate); font-weight: 600; }
+
+    .noise { background: #2E211C; border: 1.5px solid #5C3D2E; border-radius: var(--radius);
+      padding: 14px 20px; margin-bottom: 44px; font-size: 14px; color: var(--gray-700);
+      display: flex; gap: 12px; max-width: 1000px; }
+    .noise .glyph { color: var(--warn); font-weight: 700; }
+    .noise b { color: var(--warn); }
+
+    section { margin-bottom: 52px; }
+    .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+    .sec-head .num { font-family: var(--mono); font-size: 12px; background: var(--oat); color: var(--slate);
+      padding: 3px 9px; border-radius: 8px; }
+    .sec-head h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; color: var(--slate);
+      letter-spacing: -0.01em; }
+    .sec-intro { font-size: 14.5px; color: var(--gray-500); max-width: 900px; margin-bottom: 20px; }
+
+    .case-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--slate); margin: 22px 0 8px; display: flex; align-items: center; gap: 10px; }
+    .case-label .tag { background: var(--oat); color: var(--slate); padding: 2px 8px; border-radius: 6px; }
+    .case-label .sub { color: var(--gray-500); text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+    .tscroll { overflow-x: auto; }
+    .tbl { width: 100%; border: var(--border); border-radius: var(--radius);
+      border-collapse: separate; border-spacing: 0; overflow: hidden; font-size: 13.5px; min-width: 620px; }
+    .tbl th, .tbl td { text-align: left; padding: 10px 15px; border-bottom: 1px solid var(--gray-300); vertical-align: middle; }
+    .tbl th { font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--gray-500); background: var(--gray-150); font-weight: 600; }
+    .tbl th.r, .tbl td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .tbl tr:last-child td { border-bottom: none; }
+    .tbl td.slate { color: var(--slate); font-weight: 600; }
+    .tbl tr.baseline { background: var(--gray-150); }
+    .sp { font-family: var(--mono); font-weight: 600; }
+    .sp.win  { color: var(--olive); }
+    .sp.lose { color: var(--rust); }
+    .sp.par  { color: var(--gray-500); }
+
+    .diagram-wrap { background: var(--white); border: var(--border); border-radius: var(--radius);
+      padding: 22px; margin: 8px 0 10px; overflow-x: auto; }
+    .diagram-cap { font-family: var(--mono); font-size: 11px; color: var(--gray-500);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+    svg { display: block; max-width: 100%; }
+    svg text { font-family: var(--mono); font-size: 11px; fill: var(--gray-500); }
+    svg text.val { fill: var(--slate); font-weight: 600; }
+    svg text.grp { fill: var(--gray-700); font-size: 11px; }
+    .legend { display: flex; gap: 20px; flex-wrap: wrap; font-family: var(--mono); font-size: 12px;
+      color: var(--gray-500); margin-top: 4px; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+    .cand { background: var(--white); border: var(--border); border-radius: var(--radius);
+      margin-bottom: 16px; overflow: hidden; }
+    .cand-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+      background: var(--gray-150); border-bottom: var(--border); flex-wrap: wrap; }
+    .cand-head .cid { font-family: var(--mono); font-size: 12px; color: var(--gray-500); }
+    .cand-head .ct { font-family: var(--serif); font-size: 17px; color: var(--slate); flex: 1; min-width: 220px; }
+    .pill { display: inline-block; font-family: var(--mono); font-size: 10.5px; padding: 2px 9px;
+      border-radius: 999px; letter-spacing: 0.04em; }
+    .pill.agree    { background: #2D3A24; color: var(--olive); }
+    .pill.disagree { background: #4A2A1C; color: var(--rust); }
+    .pill.info     { background: var(--gray-150); color: var(--gray-500); border: 1px solid var(--gray-300); }
+    .cand-body { padding: 15px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; font-size: 13.5px; }
+    @media (max-width: 820px) { .cand-body { grid-template-columns: 1fr; } }
+    .cand-body .bk { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--gray-500); margin-bottom: 5px; }
+    .cand-body .bv strong { color: var(--slate); }
+
+    .daynight { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 4px; }
+    @media (max-width: 720px) { .daynight { grid-template-columns: 1fr; } }
+    .dn { background: var(--white); border: var(--border); border-radius: var(--radius); padding: 16px 18px; }
+    .dn .who { font-family: var(--mono); font-size: 12px; color: var(--slate); margin-bottom: 10px; }
+    .dn .pair { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px;
+      font-variant-numeric: tabular-nums; padding: 3px 0; }
+    .dn .pair .k { color: var(--gray-500); }
+    .dn .pair .v { color: var(--slate); }
+    .dn .verdict { margin-top: 10px; font-size: 12px; color: var(--olive); font-family: var(--mono); }
+
+    pre { font-family: var(--mono); font-size: 12.5px; background: var(--white); border: var(--border);
+      padding: 15px 18px; border-radius: var(--radius); overflow-x: auto; color: var(--gray-700); line-height: 1.55; }
+    .footer { color: var(--gray-500); font-size: 13px; margin-top: 60px;
+      padding-top: 22px; border-top: 1px solid var(--gray-300); line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <header class="page-head">
+      <div class="eyebrow">Benchmark · light engine · Minecraft 26.2 · 2026-07-21</div>
+      <h1>Vanilla vs. ScalableLux — the 26.2 light engine, measured</h1>
+      <p class="dek">A headless benchmark that drives <em>only</em> the vanilla
+        <code>ThreadedLevelLightEngine</code> API, so it transparently measures whichever engine is installed.
+        Three configs separate the two things ScalableLux changes — a smarter <b>algorithm</b> and optional
+        <b>parallelism</b> — across three worlds that stress different parts of the engine: flat, amplified,
+        and a full-height roofed box (a skylight suppressor).</p>
+    </header>
+
+    <div class="headline">
+      <div class="htile algo"><div class="n">2.36×</div><div class="l">Algorithm</div>
+        <div class="c">Starlight's push-to-neighbour flood-fill, single-threaded</div></div>
+      <div class="hop">×</div>
+      <div class="htile par"><div class="n">3.12×</div><div class="l">Parallelism</div>
+        <div class="c">8 worker threads on the same algorithm</div></div>
+      <div class="hop">=</div>
+      <div class="htile tot"><div class="n">7.4×</div><div class="l">Combined</div>
+        <div class="c">placing light sources, vs stock 26.2</div></div>
+    </div>
+
+    <div class="method">
+      <div class="label">Method · same harness &amp; world, engine swapped by dropping a jar in mods/</div>
+      <div class="grid">
+        <div class="cell"><div class="k">Metric</div><div class="v">time per unit ↓</div></div>
+        <div class="cell"><div class="k">Configs</div><div class="v">vanilla · p1 · p8 (24 cores)</div></div>
+        <div class="cell"><div class="k">Runs / config</div><div class="v">3 measured + 1 warm-up</div></div>
+        <div class="cell"><div class="k">Platform</div><div class="v">MC 26.2 · Fabric · seed 1337</div></div>
+      </div>
+    </div>
+
+    <div class="noise">
+      <span class="glyph">±</span>
+      <span><b>Noise floor: 50 ms (one 20 TPS tick).</b> Light work is pumped by the server tick loop, so
+        wall-clock is quantized to tick boundaries. Every headline workload is sized to run well past this
+        floor (hundreds of ms to seconds). The one metric that sits near it is superflat relight — flagged
+        accordingly, not trusted for small deltas.</span>
+    </div>
+
+    <!-- 1 · SCORES -->
+    <section>
+      <div class="sec-head"><span class="num">1</span><h2>Results by scenario</h2></div>
+      <p class="sec-intro">Speedup (×) is vs vanilla for that exact workload; higher is faster.
+        <span class="sp win">green</span> = ScalableLux wins, <span class="sp lose">red</span> = ScalableLux
+        loses, <span class="sp par">grey</span> = parity. <code>p1</code> isolates the algorithm;
+        <code>p8</code> adds 8 parallel workers.</p>
+
+      <div class="case-label"><span class="tag">Case A</span> Superflat · surface torches
+        <span class="sub">— block-light, open flat ground</span></div>
+      <div class="tscroll"><table class="tbl">
+        <thead><tr><th>Workload</th><th class="r">vanilla</th><th class="r">p1</th><th class="r">p1 ×</th>
+          <th class="r">p8</th><th class="r">p8 ×</th></tr></thead>
+        <tbody>
+          <tr><td class="slate">place (increase)</td><td class="num">8.98</td><td class="num">3.80</td>
+            <td class="num"><span class="sp win">2.36×</span></td><td class="num">1.22</td>
+            <td class="num"><span class="sp win">7.37×</span></td></tr>
+          <tr><td class="slate">remove (decrease)</td><td class="num">10.94</td><td class="num">5.81</td>
+            <td class="num"><span class="sp win">1.88×</span></td><td class="num">1.54</td>
+            <td class="num"><span class="sp win">7.10×</span></td></tr>
+          <tr><td class="slate">relight / chunk ✳</td><td class="num">40.9</td><td class="num">143.0</td>
+            <td class="num"><span class="sp lose">0.29×</span></td><td class="num">58.1</td>
+            <td class="num"><span class="sp lose">0.70×</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="diagram-cap" style="margin-top:8px">µs per light source (place/remove) · µs per chunk (relight) · ✳ near the noise floor</p>
+
+      <div class="case-label"><span class="tag">Case B</span> Amplified · surface torches
+        <span class="sub">— block-light through real occluding terrain</span></div>
+      <div class="tscroll"><table class="tbl">
+        <thead><tr><th>Workload</th><th class="r">vanilla</th><th class="r">p1</th><th class="r">p1 ×</th>
+          <th class="r">p8</th><th class="r">p8 ×</th></tr></thead>
+        <tbody>
+          <tr><td class="slate">place (increase)</td><td class="num">15.99</td><td class="num">6.46</td>
+            <td class="num"><span class="sp win">2.48×</span></td><td class="num">2.80</td>
+            <td class="num"><span class="sp win">5.71×</span></td></tr>
+          <tr><td class="slate">remove (decrease)</td><td class="num">19.77</td><td class="num">9.53</td>
+            <td class="num"><span class="sp win">2.08×</span></td><td class="num">3.75</td>
+            <td class="num"><span class="sp win">5.27×</span></td></tr>
+          <tr><td class="slate">relight / chunk</td><td class="num">205.3</td><td class="num">601.2</td>
+            <td class="num"><span class="sp lose">0.34×</span></td><td class="num">159.5</td>
+            <td class="num"><span class="sp win">1.29×</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="diagram-cap" style="margin-top:8px">Real terrain makes every engine's per-edit work heavier — vanilla place 8.98 → 15.99 µs</p>
+
+      <div class="case-label"><span class="tag">Case C</span> Roofed box · skylight suppressor
+        <span class="sub">— bedrock floor + bedrock roof at max Y, break/seal a hole (MC-162253 class)</span></div>
+      <div class="tscroll"><table class="tbl">
+        <thead><tr><th>Workload</th><th class="r">vanilla</th><th class="r">p1</th><th class="r">p1 ×</th>
+          <th class="r">p8</th><th class="r">p8 ×</th></tr></thead>
+        <tbody>
+          <tr><td class="slate">break — skylight flood ↑</td><td class="num">298.8</td><td class="num">143.4</td>
+            <td class="num"><span class="sp win">2.08×</span></td><td class="num">44.7</td>
+            <td class="num"><span class="sp win">6.68×</span></td></tr>
+          <tr><td class="slate">fill — skylight seal ↓</td><td class="num">255.3</td><td class="num">253.0</td>
+            <td class="num"><span class="sp par">1.01×</span></td><td class="num">70.0</td>
+            <td class="num"><span class="sp win">3.65×</span></td></tr>
+          <tr><td class="slate">seal roof (66k blocks)</td><td class="num">1051</td><td class="num">671</td>
+            <td class="num"><span class="sp win">1.57×</span></td><td class="num">478</td>
+            <td class="num"><span class="sp win">2.20×</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="diagram-cap" style="margin-top:8px">median ms · 841 full-height holes over a radius-8 box · roofY = 318</p>
+    </section>
+
+    <!-- 2 · CHART -->
+    <section>
+      <div class="sec-head"><span class="num">2</span><h2>Where p8 wins — and the one place it doesn't</h2></div>
+      <p class="sec-intro">ScalableLux at its shipping default (8 workers), speedup vs vanilla across every
+        workload. Everything right of the <code>1.0×</code> line is a win; only superflat relight falls short.</p>
+      <div class="diagram-wrap">
+        <div class="diagram-cap">ScalableLux p8 speedup vs vanilla · right of 1.0× = faster</div>
+        <svg viewBox="0 0 960 372" role="img" aria-label="Speedup of ScalableLux p8 versus vanilla across workloads">
+          <!-- scale: 90px per ×, origin x=200; gridlines 1,2,4,6,8 -->
+          <g stroke="#2E2C27" stroke-width="1">
+            <line x1="380" y1="34" x2="380" y2="300"/><line x1="560" y1="34" x2="560" y2="300"/>
+            <line x1="740" y1="34" x2="740" y2="300"/><line x1="920" y1="34" x2="920" y2="300"/>
+          </g>
+          <!-- parity line at 1.0x -> x=290 -->
+          <line x1="290" y1="28" x2="290" y2="308" stroke="#E0B47F" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text x="290" y="24" text-anchor="middle" fill="#E0B47F">vanilla 1.0×</text>
+          <line x1="200" y1="300" x2="920" y2="300" stroke="#3A3833" stroke-width="1.5"/>
+          <g fill="#8F8D82" text-anchor="middle">
+            <text x="200" y="318">0</text><text x="290" y="318">1</text><text x="380" y="318">2</text>
+            <text x="560" y="318">4</text><text x="740" y="318">6</text><text x="920" y="318">8</text>
+            <text x="560" y="336">speedup × vs vanilla</text>
+          </g>
+          <!-- bars: y=40 + i*32 -->
+          <!-- A -->
+          <text class="grp" x="6" y="55">FLAT</text>
+          <rect x="200" y="44" width="663" height="20" rx="4" fill="#8FA56E"/><text class="val" x="871" y="59">7.37×</text><text x="194" y="59" text-anchor="end">place</text>
+          <rect x="200" y="76" width="639" height="20" rx="4" fill="#8FA56E"/><text class="val" x="847" y="91">7.10×</text><text x="194" y="91" text-anchor="end">remove</text>
+          <rect x="200" y="108" width="63" height="20" rx="4" fill="#E08B7F"/><text class="val" x="271" y="123" style="fill:#E08B7F">0.70×</text><text x="194" y="123" text-anchor="end">relight</text>
+          <!-- B -->
+          <text class="grp" x="6" y="151">AMP</text>
+          <rect x="200" y="140" width="514" height="20" rx="4" fill="#8FA56E"/><text class="val" x="722" y="155">5.71×</text><text x="194" y="155" text-anchor="end">place</text>
+          <rect x="200" y="172" width="474" height="20" rx="4" fill="#8FA56E"/><text class="val" x="682" y="187">5.27×</text><text x="194" y="187" text-anchor="end">remove</text>
+          <rect x="200" y="204" width="116" height="20" rx="4" fill="#8FA56E"/><text class="val" x="324" y="219">1.29×</text><text x="194" y="219" text-anchor="end">relight</text>
+          <!-- C -->
+          <text class="grp" x="6" y="247">ROOF</text>
+          <rect x="200" y="236" width="601" height="20" rx="4" fill="#8FA56E"/><text class="val" x="809" y="251">6.68×</text><text x="194" y="251" text-anchor="end">sky break</text>
+          <rect x="200" y="268" width="329" height="20" rx="4" fill="#8FA56E"/><text class="val" x="537" y="283">3.65×</text><text x="194" y="283" text-anchor="end">sky fill</text>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--olive)"></i>faster than vanilla</span>
+        <span><i style="background:var(--rust)"></i>slower than vanilla</span>
+        <span><i style="background:var(--warn)"></i>parity (1.0×)</span>
+      </div>
+    </section>
+
+    <!-- 3 · DAY vs NIGHT -->
+    <section>
+      <div class="sec-head"><span class="num">3</span><h2>Does time of day matter? No.</h2></div>
+      <p class="sec-intro">The roofed-box break was run at noon and at midnight for each engine. If the light
+        engine cared about the sun, the two would differ. They don't — confirming that stored skylight is a
+        function of <em>sky access</em>, not sun position; only the render-time brightness multiplier changes.</p>
+      <div class="daynight">
+        <div class="dn"><div class="who">vanilla · skylight flood</div>
+          <div class="pair"><span class="k">day</span><span class="v">298.8 ms</span></div>
+          <div class="pair"><span class="k">night</span><span class="v">296.1 ms</span></div>
+          <div class="verdict">Δ 0.9% — noise</div></div>
+        <div class="dn"><div class="who">ScalableLux p1 · skylight flood</div>
+          <div class="pair"><span class="k">day</span><span class="v">143.4 ms</span></div>
+          <div class="pair"><span class="k">night</span><span class="v">141.3 ms</span></div>
+          <div class="verdict">Δ 1.5% — noise</div></div>
+        <div class="dn"><div class="who">ScalableLux p8 · skylight flood</div>
+          <div class="pair"><span class="k">day</span><span class="v">44.7 ms</span></div>
+          <div class="pair"><span class="k">night</span><span class="v">40.6 ms</span></div>
+          <div class="verdict">Δ within run-to-run spread</div></div>
+      </div>
+    </section>
+
+    <!-- 4 · VERDICTS -->
+    <section>
+      <div class="sec-head"><span class="num">4</span><h2>Verdicts</h2></div>
+
+      <article class="cand">
+        <div class="cand-head"><span class="cid">A</span>
+          <span class="ct">Incremental edits — ScalableLux wins everywhere</span>
+          <span class="pill agree">confirmed</span></div>
+        <div class="cand-body">
+          <div><div class="bk">Evidence</div><div class="bv">Placing and removing light sources — block-light on
+            flat &amp; amplified, skylight in the roofed box — ScalableLux wins every case: <strong>1.9–2.5×
+            from the algorithm alone</strong> (p1), <strong>5.3–7.4× with 8 workers</strong> (p8). This is the
+            core Starlight win: propagate light <em>to</em> neighbours (one read) instead of recomputing each
+            cell <em>from</em> its six.</div></div>
+          <div><div class="bk">Terrain effect</div><div class="bv">Amplified makes every engine's per-edit work
+            heavier and compresses the multiple slightly (7.4× → 5.7×), but vanilla degrades most, so the lead holds.</div></div>
+        </div>
+      </article>
+
+      <article class="cand">
+        <div class="cand-head"><span class="cid">B</span>
+          <span class="ct">Decreases are the weak spot — rescued by parallelism</span>
+          <span class="pill info">nuance</span></div>
+        <div class="cand-body">
+          <div><div class="bk">Evidence</div><div class="bv">Single-threaded, ScalableLux's advantage on
+            <em>decreases</em> shrinks: skylight seal is bare <strong>parity</strong> (p1 1.01×), and an earlier
+            open-air block-light removal actually had <strong>vanilla winning</strong> (see caveats). Starlight
+            is deliberately "dumber" on decreases — it over-propagates then fixes; vanilla's decrease logic
+            prunes needless updates. Eight workers turn parity into a 3.6–5.3× win.</div></div>
+          <div><div class="bk">Takeaway</div><div class="bv">The algorithmic edge is on increases; on decreases
+            it's parallelism doing the heavy lifting.</div></div>
+        </div>
+      </article>
+
+      <article class="cand">
+        <div class="cand-head"><span class="cid">C</span>
+          <span class="ct">Full-chunk relight — the one place ScalableLux loses</span>
+          <span class="pill disagree">vanilla wins / parity</span></div>
+        <div class="cand-body">
+          <div><div class="bk">Evidence</div><div class="bv">Relighting whole chunks, p1 is <strong>2.9–3.4×
+            slower</strong> than vanilla, and p8 only edges ahead on heavy amplified terrain (1.29×) — it
+            <em>loses</em> on superflat (0.70×). Per-chunk scheduling overhead dominates until there's enough
+            work to parallelize.</div></div>
+          <div><div class="bk">Context</div><div class="bv">Starlight's famed worldgen speedup shows at the
+            many-thousand-chunk scale (its gen test used 10k chunks) and via doing <em>zero</em> work on chunk
+            load — neither of which this bounded relight captures.</div></div>
+        </div>
+      </article>
+
+      <article class="cand">
+        <div class="cand-head"><span class="cid">D</span>
+          <span class="ct">Time of day does not touch the light engine</span>
+          <span class="pill agree">confirmed</span></div>
+        <div class="cand-body">
+          <div><div class="bk">Evidence</div><div class="bv">Day vs night skylight floods are equal within noise
+            for all three engines (§3). Stored skylight depends on sky access, not the sun.</div></div>
+          <div><div class="bk">Implication</div><div class="bv">Benchmarks need not control for time of day;
+            only the render multiplier is time-dependent.</div></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5 · CAVEATS -->
+    <section>
+      <div class="sec-head"><span class="num">5</span><h2>Caveats</h2></div>
+      <p class="sec-intro" style="margin-bottom:12px">Read the numbers as directional, not publication-grade.</p>
+      <div class="tscroll"><table class="tbl">
+        <tbody>
+          <tr><td class="slate" style="width:34%">Placement sensitivity</td><td>An earlier <em>open-air</em> block-light
+            removal (floating torches, huge light fields) had vanilla <em>winning</em> removes at 3.98 µs.
+            Surface placement flips it. Removal's winner depends on light-field geometry — which is why every
+            case here uses identical controlled placement.</td></tr>
+          <tr><td class="slate">Tick quantization</td><td>Wall-clock is pumped by the 20 TPS loop (50 ms grain).
+            Headline workloads clear it; superflat relight sits near it.</td></tr>
+          <tr><td class="slate">Single machine</td><td>One 24-core box, one JVM, 3 iterations. Parallel figures
+            scale with cores and contention.</td></tr>
+          <tr><td class="slate">Synthetic driver</td><td>Forced <code>lightChunk()</code> / edit-storm through
+            the vanilla API — representative, but not identical to organic gameplay light churn.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- 6 · REPRODUCE -->
+    <section>
+      <div class="sec-head"><span class="num">6</span><h2>Reproduce</h2></div>
+      <p class="sec-intro">Harness <code>dev.lightbench</code> (Fabric, MC 26.2) launches three fresh headless
+        servers that self-halt after writing CSV rows; engine label is auto-detected from loaded mods.</p>
+      <pre># Case A/B: surface torches + relight (set level-type in run/server.properties)
+MODE=both    RADIUS=16 EDITS=50000 ./bench.sh    # flat, then amplified
+
+# Case C: roofed-box skylight suppressor, break/fill × day/night
+MODE=skyhole RADIUS=8  EDITS=1024  ./bench.sh
+
+#   vanilla (no mod) · scalablelux-p1 (parallelism=1) · scalablelux-p8
+#   -> run/lightbench-results.csv
+# drives vanilla ThreadedLevelLightEngine.lightChunk() / waitForPendingTasks();
+# quiescence joined off-thread while the server keeps ticking.</pre>
+    </section>
+
+    <div class="footer">
+      <p>Light-engine benchmark · MC 26.2 · median of 3 measured iterations after 1 warm-up ·
+        ScalableLux 0.3.0-alpha.0.3 (Spottedleaf &amp; ishland) · harness: dev.lightbench · seed 1337 ·
+        generated 2026-07-21. Directional single-machine result.</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# build + run artifacts
+build/
+.gradle/
+run/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# local benchmark output / snapshots
+worlds/
+*.csv
+*.jfr
+*.bin
+scratch_build.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
