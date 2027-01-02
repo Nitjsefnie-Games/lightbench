@@ -43,9 +43,17 @@ The scripts start a Minecraft server, which runs only once you accept the
 ./build-worlds.sh
 SLUX_JAR=/path/to/ScalableLux.jar ./verify.sh
 
-# benchmark vanilla vs ScalableLux p1 vs pN
-SLUX_JAR=/path/to/ScalableLux.jar ./bench.sh
+# benchmark vanilla vs ScalableLux p1 vs pN, one scenario at a time
+export SLUX_JAR=/path/to/ScalableLux.jar
+echo 'level-type=minecraft:flat' > run/server.properties
+./bench.sh                                       # flat surface
+MODE=skyhole RADIUS=8 EDITS=1024 ./bench.sh      # roofed box, day and night
+printf 'level-type=minecraft:amplified\nlevel-seed=1337\n' > run/server.properties
+./bench.sh                                       # amplified surface
 ```
+
+`bench.sh` makes a new world of the type in `run/server.properties` for each engine. It prints its
+results and writes them to `run/lightbench-results.csv`, which the next run replaces.
 
 Requires JDK 25 (on the `PATH` or in `JAVA_HOME`) and the Minecraft 26.2 Fabric toolchain (Loom).
 `SLUX_JAR` is the full path of the engine jar; the scripts empty `run/mods/` themselves.

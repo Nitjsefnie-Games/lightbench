@@ -3,7 +3,7 @@
 #   vanilla            - stock MC light engine
 #   scalablelux-p1     - Starlight algorithm, parallelism=1 (isolates the algorithm)
 #   scalablelux-pN     - Starlight algorithm + parallel workers (algorithm + scaling)
-# Each config runs a fresh headless flat server that self-halts after writing its CSV rows.
+# Each config runs a fresh headless server (world type: level-type in run/server.properties) that self-halts after writing its CSV rows.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p run
