@@ -6,6 +6,11 @@
 # Vanilla writes the reference; ScalableLux p1/p8 are compared in-process (VERIFY PASS/FAIL/INCONCLUSIVE).
 set -uo pipefail
 cd "$(dirname "$0")"
+mkdir -p run
+if ! grep -qi '^eula=true' run/eula.txt 2>/dev/null; then
+  echo "The Minecraft server runs only once you accept its EULA: read https://aka.ms/MinecraftEULA and, if you agree, put eula=true into run/eula.txt" >&2
+  exit 1
+fi
 JAR="${SLUX_JAR:-/c/Users/zmatek/AppData/Local/Temp/claude/C--Users-zmatek-IdeaProjects/8bd43ebe-14bd-48da-815d-dd08c8218181/scratchpad/mods/ScalableLux-fabric-0.3.0-alpha.0.3.jar}"
 RADIUS="${RADIUS:-6}"
 EDITS="${EDITS:-1024}"

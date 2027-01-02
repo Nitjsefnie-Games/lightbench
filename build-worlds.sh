@@ -4,6 +4,11 @@
 # no re-population (Minecraft feature spillover is generation-order dependent) and no fluid flow.
 set -euo pipefail
 cd "$(dirname "$0")"
+mkdir -p run
+if ! grep -qi '^eula=true' run/eula.txt 2>/dev/null; then
+  echo "The Minecraft server runs only once you accept its EULA: read https://aka.ms/MinecraftEULA and, if you agree, put eula=true into run/eula.txt" >&2
+  exit 1
+fi
 RADIUS="${RADIUS:-6}"
 
 build () {

@@ -34,6 +34,10 @@ frozen **copy** — the only way to validly compare light on non-flat terrain.
 
 ## Usage
 
+The scripts start a Minecraft server, which runs only once you accept the
+[Minecraft EULA](https://aka.ms/MinecraftEULA). Read it and, if you agree, put `eula=true` into
+`run/eula.txt`. Until then each script stops and says so.
+
 ```sh
 # correctness gate: prove ScalableLux == vanilla, everywhere
 ./build-worlds.sh
