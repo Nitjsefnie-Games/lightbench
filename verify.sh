@@ -11,7 +11,7 @@ if ! grep -qi '^eula=true' run/eula.txt 2>/dev/null; then
   echo "The Minecraft server runs only once you accept its EULA: read https://aka.ms/MinecraftEULA and, if you agree, put eula=true into run/eula.txt" >&2
   exit 1
 fi
-JAR="${SLUX_JAR:-/c/Users/zmatek/AppData/Local/Temp/claude/C--Users-zmatek-IdeaProjects/8bd43ebe-14bd-48da-815d-dd08c8218181/scratchpad/mods/ScalableLux-fabric-0.3.0-alpha.0.3.jar}"
+JAR="${SLUX_JAR:?set SLUX_JAR to the path of the engine jar}"
 RADIUS="${RADIUS:-6}"
 EDITS="${EDITS:-1024}"
 

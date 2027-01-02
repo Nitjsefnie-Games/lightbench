@@ -58,7 +58,7 @@ SLUX_JAR=/path/to/ScalableLux.jar ./verify.sh
 SLUX_JAR=/path/to/ScalableLux.jar ./bench.sh
 ```
 
-Drop the engine jar in via `SLUX_JAR` or into `run/mods/`. Modes are
+Name the engine jar in `SLUX_JAR`. Modes are
 `both`, `skyhole`, `verify`, `blockdiff`, and `pregen` — see the README for
 what each measures.
 
