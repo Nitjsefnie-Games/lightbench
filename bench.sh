@@ -7,7 +7,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-export JAVA_HOME="${JAVA_HOME:-/c/Program Files/Java/jdk-25.0.3}"
 JAR="${SLUX_JAR:-/c/Users/zmatek/AppData/Local/Temp/claude/C--Users-zmatek-IdeaProjects/8bd43ebe-14bd-48da-815d-dd08c8218181/scratchpad/mods/ScalableLux-fabric-0.3.0-alpha.0.3.jar}"
 
 RADIUS="${RADIUS:-16}"

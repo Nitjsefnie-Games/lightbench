@@ -4,7 +4,6 @@
 # no re-population (Minecraft feature spillover is generation-order dependent) and no fluid flow.
 set -euo pipefail
 cd "$(dirname "$0")"
-export JAVA_HOME="${JAVA_HOME:-/c/Program Files/Java/jdk-25.0.3}"
 RADIUS="${RADIUS:-6}"
 
 build () {

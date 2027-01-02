@@ -43,7 +43,7 @@ SLUX_JAR=/path/to/ScalableLux.jar ./verify.sh
 SLUX_JAR=/path/to/ScalableLux.jar ./bench.sh
 ```
 
-Requires JDK 25 and the Minecraft 26.2 Fabric toolchain (Loom). Drop the engine jar via `SLUX_JAR`
+Requires JDK 25 (on the `PATH` or in `JAVA_HOME`) and the Minecraft 26.2 Fabric toolchain (Loom). Drop the engine jar via `SLUX_JAR`
 (or into `run/mods/`).
 
 ## Findings
