@@ -60,5 +60,7 @@ Requires JDK 25 (on the `PATH` or in `JAVA_HOME`) and the Minecraft 26.2 Fabric 
 
 ## Findings
 
-See the generated report for the full write-up (vanilla vs ScalableLux across all scenarios, the
-day/night result, and the terrain-reproducibility investigation).
+The full write-up is [`report/lightbench-26.2.html`](report/lightbench-26.2.html); download it and
+open it in a browser. In short, from three measured rounds on one 24-core machine: on flat ground
+ScalableLux places light sources 2.4 times as fast as vanilla on one thread and 7.4 times with
+eight. Relighting whole flat chunks is slower than vanilla either way.
